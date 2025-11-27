@@ -2,8 +2,7 @@ from dataclasses import dataclass
 import random as rd
 import math as mt
 
-#TD_BITS = 5
-QTD_BITS_AMOSTRAGEM = 0.2 #20% do vector
+QTD_BITS_AMOSTRAGEM = 0.55 #20% do vector
 PERCA_CANAL = 0.02 #Taxa de erro do canal é inserida antes e depois da interferencia da eve
 #taxa de erro vc define
 
@@ -42,9 +41,16 @@ def gereVectorAlice(qtd_bits):
 def VectorInterferenciaEve(vectorAlice, qtd_bits):
     vectorEveEnvBob = []
     vectorObtidoEve = []
+    NumeroDeBitsInterferenciaCanal = mt.ceil(qtd_bits*PERCA_CANAL)
+    posi = rd.sample(range(qtd_bits), k=NumeroDeBitsInterferenciaCanal)
 
     for i in range(qtd_bits):
-        vector_ori = vectorAlice[i]
+        if posi == i:
+            i-=1
+            vector_ori = vectorAlice[i]
+        else:
+            vector_ori = vectorAlice[i]
+        
         BaseSortEve = rd.choice([escolhaBases.Base_X, escolhaBases.Base_Z])
         
         if BaseSortEve == vector_ori.Base:
@@ -65,9 +71,16 @@ def VectorInterferenciaEve(vectorAlice, qtd_bits):
 
 def MedicaoBob(vectorVindoDeEve, qtd_bits):
     vectorBob = []
+    NumeroDeBitsInterferenciaCanal = mt.ceil(qtd_bits*PERCA_CANAL)
+    posi = rd.sample(range(qtd_bits), k=NumeroDeBitsInterferenciaCanal)
+
     for i in range(qtd_bits):
         baseSortBob = (rd.choice([escolhaBases.Base_X, escolhaBases.Base_Z]))
-        qubitRecebido = vectorVindoDeEve[i]
+        if posi == i:
+            i-=1
+            qubitRecebido = vectorVindoDeEve[(i)]
+        else:
+            qubitRecebido = vectorVindoDeEve[i]
 
         if baseSortBob == qubitRecebido.Base:
             vectorBob.append(qubitRecebido)
@@ -76,7 +89,6 @@ def MedicaoBob(vectorVindoDeEve, qtd_bits):
                 vectorBob.append(VectorQubit(Qubit=rd.choice([escolhaQubit.QubitMinus,escolhaQubit.QubitMore]), Base=escolhaBases.Base_X))
             else:
                 vectorBob.append(VectorQubit(Qubit=rd.choice([escolhaQubit.QubitZero,escolhaQubit.QubitOne]), Base=escolhaBases.Base_Z))
-
     return vectorBob
 
 def comparacaoBase(vectorAlice, vectorBob, qtd_bits):
@@ -126,18 +138,18 @@ def taxaDeErroGeral(vectorAlicePosAmostragem, vectorBobPosAmostragem):
 
 
 def FindQtdBits():
-    qtd_bits = 256
-    taxaDeErroSemCanal=3
+    qtd_bits = 512
+    taxaErroCanal=3
     tamanhoAmostragem =0
     numeroBitCertos =0
 
-    while(taxaDeErroSemCanal>0.2):
+    while(taxaErroCanal>0.2):
         vectorAlice = gereVectorAlice(qtd_bits);
         vectorEveInterfere=VectorInterferenciaEve(vectorAlice, qtd_bits)
         vectorBob=MedicaoBob(vectorEveInterfere, qtd_bits)
         newVectorAlice,newVectorBob = comparacaoBase(vectorAlice, vectorBob, qtd_bits)
 
-        taxaDeErroSemCanal, tamanhoAmostragem, numeroBitCertos, vectorAlicePosAmostragem, vectorBobPosAmostragem = amostragem(newVectorAlice, newVectorBob)
+        taxaErroCanal, tamanhoAmostragem, numeroBitCertos, vectorAlicePosAmostragem, vectorBobPosAmostragem = amostragem(newVectorAlice, newVectorBob)
         qtd_bits= qtd_bits+2
 
     bitsCertosGeral, taxaAcertoGeral, taxaDeErroGera, tamanhoVectorPosAmostragem = taxaDeErroGeral(vectorAlicePosAmostragem, vectorBobPosAmostragem)
@@ -145,7 +157,7 @@ def FindQtdBits():
     print(f"Tamanho Amostragem: {tamanhoAmostragem}")
     print(f"Bits Certos da Amostra: {numeroBitCertos}")
     print("Taxa de acerto da amostragem: {:.4f}".format(numeroBitCertos/tamanhoAmostragem))
-    print("Taxa de erro da amostra: {:.4f}\n".format(taxaDeErroSemCanal))
+    print("Taxa de erro da amostra: {:.4f}\n".format(taxaErroCanal))
 
     print(f"Numero de Bits PosAmostragem e PosMedicao: {tamanhoVectorPosAmostragem}")
     print(f"Numero de Bits certos PosAmostragem: {bitsCertosGeral}")
